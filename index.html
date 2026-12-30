@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Sinthia 💙</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #02040a;
+            color: #ffffff;
+            font-family: 'Hind Siliguri', 'Poppins', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Full-screen background canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100dvh;
+            display: block;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Subtle radial depth glow behind the heart */
+        .ambient-glow {
+            position: fixed;
+            top: 46%;
+            left: 50%;
+            width: 85vmin;
+            height: 85vmin;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.16) 0%, rgba(59, 130, 246, 0.08) 40%, rgba(2, 4, 10, 0) 72%);
+            z-index: 0;
+            pointer-events: none;
+            transition: background 1.5s ease;
+        }
+
+        /* Sleek top progress bar during auto story */
+        .progress-track {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.08);
+            z-index: 60;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            pointer-events: none;
+        }
+
+        .progress-track.active {
+            opacity: 1;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #22d3ee, #60a5fa, #a78bfa, #f472b6);
+            box-shadow: 0 0 12px rgba(96, 165, 250, 0.9);
+            transition: width 0.1s linear;
+        }
+
+        /* Funny Banglish toast notification */
+        #toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: rgba(8, 15, 35, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(96, 165, 250, 0.45);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 20px rgba(59, 130, 246, 0.25);
+            color: #e0f2fe;
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            text-align: center;
+            max-width: 90vw;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Centered overlay UI wrapper */
+        .overlay-ui {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        /* Frosted translucent glass card directly over the heart */
+        .glass-card {
+            pointer-events: auto;
+            width: 100%;
+            max-width: 440px;
+            padding: 30px 24px;
+            text-align: center;
+            background: rgba(2, 6, 20, 0.58);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(96, 165, 250, 0.25);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-card.hidden-state {
+            opacity: 0;
+            transform: translateY(16px) scale(0.96);
+            pointer-events: none;
+            position: absolute;
+        }
+
+        .glass-card.active-state {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            position: relative;
+        }
+
+        .script-heading {
+            font-family: 'Dancing Script', cursive;
+            font-size: clamp(1.9rem, 6.2vw, 2.55rem);
+            font-weight: 700;
+            line-height: 1.2;
+            color: #e0f2fe;
+            text-shadow: 0 0 18px rgba(56, 189, 248, 0.7), 0 2px 6px rgba(0, 0, 0, 0.6);
+            margin-bottom: 12px;
+        }
+
+        .bn-message {
+            font-family: 'Hind Siliguri', sans-serif;
+            font-size: clamp(1.22rem, 4.4vw, 1.5rem);
+            font-weight: 600;
+            line-height: 1.55;
+            color: #ffffff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8), 0 0 14px rgba(59, 130, 246, 0.45);
+            margin-bottom: 12px;
+        }
+
+        .en-sub {
+            font-family: 'Poppins', sans-serif;
+            font-size: clamp(0.86rem, 3.1vw, 0.98rem);
+            font-weight: 300;
+            line-height: 1.5;
+            color: #bae6fd;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+            letter-spacing: 0.2px;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 24px;
+            min-height: 54px;
+            position: relative;
+        }
+
+        .btn {
+            font-family: 'Poppins', 'Hind Siliguri', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 13px 28px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 48px;
+        }
+
+        .btn-open {
+            margin-top: 22px;
+            background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+            color: #ffffff;
+            box-shadow: 0 0 22px rgba(34, 211, 238, 0.55), 0 6px 20px rgba(0, 0, 0, 0.4);
+            animation: pulseGlow 2.4s infinite ease-in-out;
+        }
+
+        .btn-open:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 18px rgba(34, 211, 238, 0.5), 0 6px 18px rgba(0, 0, 0, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 32px rgba(96, 165, 250, 0.85), 0 8px 24px rgba(0, 0, 0, 0.45);
+            }
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #ec4899 0%, #3b82f6 100%);
+            color: #ffffff;
+            box-shadow: 0 0 24px rgba(236, 72, 153, 0.55), 0 6px 18px rgba(0, 0, 0, 0.4);
+            z-index: 65;
+        }
+
+        .btn-yes:active {
+            transform: scale(0.96);
+        }
+
+        .btn-no {
+            background: rgba(15, 23, 42, 0.8);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+            z-index: 70;
+            /* Smoothly glides when moved */
+            transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.2s ease,
+                        background 0.2s ease;
+        }
+
+        .btn-no.floating {
+            position: fixed;
+            margin: 0;
+        }
+
+        .btn-replay {
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0f2fe;
+            border: 1px solid rgba(147, 197, 253, 0.35);
+            padding: 10px 22px;
+            font-size: 0.9rem;
+            min-height: 40px;
+        }
+
+        .btn-replay:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow" id="ambientGlow"></div>
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- Sleek Top Progress Bar -->
+    <div class="progress-track" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- Funny Banglish Popup Toast -->
+    <div id="toast"></div>
+
+    <!-- Centered Overlay UI -->
+    <div class="overlay-ui" id="overlayUI">
+
+        <!-- Intro Card -->
+        <div class="glass-card active-state" id="introCard">
+            <h1 class="script-heading">A Special Surprise for Sinthia ✨</h1>
+            <p class="en-sub">Tap below to open something made just for you</p>
+            <button class="btn btn-open" id="openBtn" type="button">Open Your Surprise 💙</button>
+        </div>
+
+        <!-- Automatic Story Card -->
+        <div class="glass-card hidden-state" id="storyCard">
+            <p class="bn-message" id="storyBn"></p>
+            <p class="en-sub" id="storyEn"></p>
+        </div>
+
+        <!-- Final Proposal Card -->
+        <div class="glass-card hidden-state" id="proposalCard">
+            <h1 class="script-heading">Will You Be Mine Forever, Sinthia? 💙</h1>
+            <p class="bn-message">সিন্থিয়া, আপনি কি সারা জীবন আমার সাথে থাকবেন?</p>
+            <div class="btn-row" id="proposalBtnRow">
+                <button class="btn btn-yes" id="yesBtn" type="button">Yes! ❤️</button>
+                <button class="btn btn-no" id="noBtn" type="button">No 🙈</button>
+            </div>
+        </div>
+
+        <!-- Finale Card -->
+        <div class="glass-card hidden-state" id="finaleCard">
+            <h1 class="script-heading">Thank You, Sinthia! 💙✨</h1>
+            <p class="bn-message">আপনি আমার পুরো পৃথিবীটাকে সুন্দর করে দিলেন। Happy Forever With You! ❤️</p>
+            <button class="btn btn-replay" id="replayBtn" type="button">Replay ✨</button>
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // DOM elements
+            const canvas = document.getElementById("bgCanvas");
+            const ctx = canvas.getContext("2d");
+            const ambientGlow = document.getElementById("ambientGlow");
+            const progressTrack = document.getElementById("progressTrack");
+            const progressFill = document.getElementById("progressFill");
+            const toast = document.getElementById("toast");
+
+            const introCard = document.getElementById("introCard");
+            const storyCard = document.getElementById("storyCard");
+            const storyBn = document.getElementById("storyBn");
+            const storyEn = document.getElementById("storyEn");
+            const proposalCard = document.getElementById("proposalCard");
+            const finaleCard = document.getElementById("finaleCard");
+
+            const openBtn = document.getElementById("openBtn");
+            const yesBtn = document.getElementById("yesBtn");
+            const noBtn = document.getElementById("noBtn");
+            const replayBtn = document.getElementById("replayBtn");
+
+            // Canvas sizing
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+            let heartCenterX = 0;
+            let heartCenterY = 0;
+            let heartScale = 10;
+            let poolY = 0;
+
+            function resizeCanvas() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                heartCenterX = width * 0.5;
+                heartCenterY = height * 0.45;
+                const minDim = Math.min(width, height);
+                heartScale = Math.max(7.2, Math.min(minDim / 33, 14.5));
+                poolY = heartCenterY + heartScale * 17.5;
+            }
+
+            window.addEventListener("resize", resizeCanvas);
+            resizeCanvas();
+
+            // Color palettes for smooth stage transitions
+            const PALETTES = {
+                blue: [
+                    [59, 130, 246],   // #3b82f6
+                    [96, 165, 250],   // #60a5fa
+                    [147, 197, 253],  // #93c5fd
+                    [34, 211, 238],   // #22d3ee
+                    [191, 219, 254]   // #bfdbfe
+                ],
+                violet: [
+                    [56, 189, 248],   // #38bdf8
+                    [125, 211, 252],  // #7dd3fc
+                    [167, 139, 250],  // #a78bfa
+                    [196, 181, 253],  // #c4b5fd
+                    [244, 114, 182]   // #f472b6
+                ],
+                proposal: [
+                    [96, 165, 250],   // #60a5fa
+                    [244, 114, 182],  // #f472b6
+                    [251, 113, 133],  // #fb7185
+                    [253, 224, 71],   // #fde047
+                    [224, 242, 254]   // #e0f2fe
+                ],
+                finale: [
+                    [244, 114, 182],  // #f472b6
+                    [34, 211, 238],   // #22d3ee
+                    [253, 224, 71],   // #fde047
+                    [192, 132, 252],  // #c084fc
+                    [251, 113, 133]   // #fb7185
+                ]
+            };
+
+            let currentPalette = PALETTES.blue.map(c => [...c]);
+            let targetPalette = PALETTES.blue;
+
+            function setStagePalette(name, glowCss) {
+                targetPalette = PALETTES[name] || PALETTES.blue;
+                if (glowCss) {
+                    ambientGlow.style.background = glowCss;
+                }
+            }
+
+            function lerpPalette() {
+                for (let i = 0; i < currentPalette.length; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        currentPalette[i][j] += (targetPalette[i][j] - currentPalette[i][j]) * 0.02;
+                    }
+                }
+            }
+
+            // Story stages (slow comfortable reading pace)
+            const STORY_STAGES = [
+                {
+                    bn: "সিন্থিয়া, আমার জীবনের সবচেয়ে সুন্দর অনুভূতিগুলোর একটি আপনি...",
+                    en: "From the moment we started talking, everything felt brighter.",
+                    duration: 5500,
+                    palette: "blue",
+                    glow: "radial-gradient(circle, rgba(34, 211, 238, 0.18) 0%, rgba(59, 130, 246, 0.09) 42%, rgba(2, 4, 10, 0) 74%)"
+                },
+                {
+                    bn: "আপনার হাসি, আপনার কথা—সবকিছুতেই যেন এক অদ্ভুত মায়া আছে।",
+                    en: "Every small moment with you means the world to me.",
+                    duration: 5500,
+                    palette: "blue",
+                    glow: "radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(59, 130, 246, 0.09) 42%, rgba(2, 4, 10, 0) 74%)"
+                },
+                {
+                    bn: "অনেক দিন ধরেই মনের ভেতর একটা কথা জমে ছিল, আজ আর চেপে রাখতে পারলাম না...",
+                    en: "So today, I wanted to make something special just for you.",
+                    duration: 5500,
+                    palette: "violet",
+                    glow: "radial-gradient(circle, rgba(167, 139, 250, 0.18) 0%, rgba(56, 189, 248, 0.09) 42%, rgba(2, 4, 10, 0) 74%)"
+                },
+                {
+                    bn: "আপনি কি আমার জীবনের বাকি সবগুলো গল্পের সঙ্গী হবেন?",
+                    en: "Ready for one small question, Sinthia?",
+                    duration: 5000,
+                    palette: "violet",
+                    glow: "radial-gradient(circle, rgba(244, 114, 182, 0.17) 0%, rgba(167, 139, 250, 0.09) 42%, rgba(2, 4, 10, 0) 74%)"
+                }
+            ];
+
+            const TOTAL_STORY_DURATION = STORY_STAGES.reduce((acc, s) => acc + s.duration, 0);
+
+            // Funny Banglish toast messages for No button
+            const FUNNY_TOASTS = [
+                "আরে! No বাটনে হাত লাগলো কিভাবে? 😜",
+                "এত সহজে না বলা যাবে না! 🙄",
+                "একটু ভেবে দেখুন, এত ভালো অফার কিন্তু আর পাবেন না! 😎",
+                "সিস্টেম বলছে শুধু Yes কাজ করবে! 😂",
+                "পালাচ্ছে কেন বাটনটা? Yes এ চাপ দিন! 🙈❤️"
+            ];
+
+            let mode = "intro"; // intro | story | proposal | finale
+            let noTapCount = 0;
+            let yesScale = 1;
+            let storyTimerId = null;
+            let progressRafId = null;
+            let storyStartTime = 0;
+            let toastTimerId = null;
+            let fireworkIntervalId = null;
+
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.add("show");
+                clearTimeout(toastTimerId);
+                toastTimerId = setTimeout(() => {
+                    toast.classList.remove("show");
+                }, 2600);
+            }
+
+            function setActiveCard(activeEl) {
+                [introCard, storyCard, proposalCard, finaleCard].forEach(card => {
+                    if (card === activeEl) {
+                        card.classList.remove("hidden-state");
+                        card.classList.add("active-state");
+                    } else {
+                        card.classList.remove("active-state");
+                        card.classList.add("hidden-state");
+                    }
+                });
+            }
+
+            // Heart 3D particle system (~1250 glowing particles)
+            const HEART_COUNT = 1250;
+            const heartParticles = [];
+
+            function createHeartParticle() {
+                const t = Math.random() * Math.PI * 2;
+                // Slightly concentrate particles near the shell for a crisp 3D hologram look
+                const fill = 0.65 + Math.pow(Math.random(), 0.42) * 0.42;
+                const x = 16 * Math.pow(Math.sin(t), 3) * fill;
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * fill;
+                const depthRange = Math.max(2.5, (1 - Math.abs(x) / 20) * 8.5);
+                const z = (Math.random() - 0.5) * 2 * depthRange;
+
+                return {
+                    bx: x,
+                    by: y,
+                    bz: z,
+                    colorIdx: Math.floor(Math.random() * 5),
+                    size: 1.05 + Math.random() * 1.9,
+                    alphaBase: 0.42 + Math.random() * 0.55,
+                    twinkleSpeed: 1.4 + Math.random() * 2.8,
+                    twinklePhase: Math.random() * Math.PI * 2,
+                    driftPhase: Math.random() * Math.PI * 2
+                };
+            }
+
+            for (let i = 0; i < HEART_COUNT; i++) {
+                heartParticles.push(createHeartParticle());
+            }
+
+            // Energy pool ripples
+            const ripples = [];
+            for (let i = 0; i < 4; i++) {
+                ripples.push({ phase: i * 0.25 });
+            }
+
+            // Rising stardust particles from the energy pool into the heart
+            const FLOAT_COUNT = 135;
+            const floatParticles = [];
+
+            function createFloatParticle(randomY) {
+                const spreadX = heartScale * 15;
+                const x = heartCenterX + (Math.random() - 0.5) * 2 * spreadX;
+                const y = randomY ? (poolY - Math.random() * (poolY - heartCenterY + heartScale * 14)) : (poolY + (Math.random() - 0.5) * 14);
+                return {
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: -(0.45 + Math.random() * 1.15),
+                    size: 0.9 + Math.random() * 2.0,
+                    life: randomY ? Math.random() : 0,
+                    maxLife: 1.0,
+                    decay: 0.003 + Math.random() * 0.0055,
+                    colorIdx: Math.floor(Math.random() * 5)
+                };
+            }
+
+            for (let i = 0; i < FLOAT_COUNT; i++) {
+                floatParticles.push(createFloatParticle(true));
+            }
+
+            // Burst / Fireworks particles
+            const burstParticles = [];
+
+            function spawnBurst(x, y, count, speedScale, usePalette) {
+                const pal = usePalette || currentPalette;
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = (1.1 + Math.random() * 4.8) * speedScale;
+                    const c = pal[Math.floor(Math.random() * pal.length)];
+                    burstParticles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        size: 1.4 + Math.random() * 2.6,
+                        alpha: 1,
+                        decay: 0.01 + Math.random() * 0.016,
+                        gravity: 0.045,
+                        r: Math.round(c[0]),
+                        g: Math.round(c[1]),
+                        b: Math.round(c[2])
+                    });
+                }
+            }
+
+            // Raining glowing hearts during Finale
+            const rainingHearts = [];
+            function spawnRainingHeart() {
+                const c = currentPalette[Math.floor(Math.random() * currentPalette.length)];
+                rainingHearts.push({
+                    x: Math.random() * width,
+                    y: -24,
+                    vy: 1.3 + Math.random() * 2.2,
+                    vx: (Math.random() - 0.5) * 0.8,
+                    size: 8 + Math.random() * 10,
+                    alpha: 0.85,
+                    r: Math.round(c[0]),
+                    g: Math.round(c[1]),
+                    b: Math.round(c[2])
+                });
+            }
+
+            function drawMiniHeart(x, y, size, colorStr) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.beginPath();
+                const s = size * 0.06;
+                ctx.moveTo(0, -3 * s);
+                ctx.bezierCurveTo(-5 * s, -9 * s, -12 * s, -2 * s, 0, 8 * s);
+                ctx.bezierCurveTo(12 * s, -2 * s, 5 * s, -9 * s, 0, -3 * s);
+                ctx.fillStyle = colorStr;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Interactive tap sparkle burst anywhere on background
+            document.addEventListener("pointerdown", function (e) {
+                if (e.target.closest("button")) return;
+                spawnBurst(e.clientX, e.clientY, 26, 0.85);
+            });
+
+            // Main animation loop
+            let time = 0;
+
+            function animate() {
+                time += 0.016;
+                lerpPalette();
+
+                // Soft dark trail clear for crisp glowing feel
+                ctx.globalCompositeOperation = "source-over";
+                ctx.fillStyle = "rgba(2, 4, 10, 0.34)";
+                ctx.fillRect(0, 0, width, height);
+
+                // Additive blending for neon hologram glow
+                ctx.globalCompositeOperation = "lighter";
+
+                // 1. Shimmering Cyan/Blue Elliptical Energy Pool below the heart
+                const poolRx = heartScale * 13.5;
+                const poolRy = heartScale * 3.1;
+                const pc0 = currentPalette[3];
+                const pc1 = currentPalette[0];
+
+                const poolGrad = ctx.createRadialGradient(
+                    heartCenterX, poolY, 2,
+                    heartCenterX, poolY, poolRx
+                );
+                poolGrad.addColorStop(0, `rgba(${Math.round(pc0[0])}, ${Math.round(pc0[1])}, ${Math.round(pc0[2])}, 0.55)`);
+                poolGrad.addColorStop(0.45, `rgba(${Math.round(pc1[0])}, ${Math.round(pc1[1])}, ${Math.round(pc1[2])}, 0.22)`);
+                poolGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+                ctx.save();
+                ctx.translate(heartCenterX, poolY);
+                ctx.scale(1, poolRy / poolRx);
+                ctx.beginPath();
+                ctx.arc(0, 0, poolRx, 0, Math.PI * 2);
+                ctx.fillStyle = poolGrad;
+                ctx.fill();
+                ctx.restore();
+
+                // Concentric expanding ripple rings
+                for (let i = 0; i < ripples.length; i++) {
+                    const rp = ripples[i];
+                    rp.phase += 0.0055;
+                    if (rp.phase > 1) rp.phase -= 1;
+
+                    const rx = poolRx * (0.22 + rp.phase * 1.12);
+                    const ry = poolRy * (0.22 + rp.phase * 1.12);
+                    const alpha = (1 - rp.phase) * 0.42;
+
+                    ctx.beginPath();
+                    ctx.ellipse(heartCenterX, poolY, rx, ry, 0, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(${Math.round(pc0[0])}, ${Math.round(pc0[1])}, ${Math.round(pc0[2])}, ${alpha})`;
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+                }
+
+                // 2. Floating upward stardust from pool into heart
+                for (let i = 0; i < floatParticles.length; i++) {
+                    const p = floatParticles[i];
+                    p.x += p.vx + Math.sin(time * 1.8 + i) * 0.12;
+                    p.y += p.vy;
+                    p.life += p.decay;
+
+                    if (p.life >= p.maxLife || p.y < heartCenterY - heartScale * 22) {
+                        floatParticles[i] = createFloatParticle(false);
+                        continue;
+                    }
+
+                    const c = currentPalette[p.colorIdx];
+                    const alpha = Math.sin(p.life * Math.PI) * 0.75;
+                    ctx.fillStyle = `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3. 3D Rotating & Pulsing Hologram Particle Heart
+                const rotY = time * 0.42;
+                const cosY = Math.cos(rotY);
+                const sinY = Math.sin(rotY);
+                const pulse = 1 + Math.sin(time * 2.5) * 0.045 + Math.sin(time * 5.0) * 0.015;
+                const perspective = 320;
+
+                for (let i = 0; i < heartParticles.length; i++) {
+                    const p = heartParticles[i];
+                    const rx = p.bx * cosY - p.bz * sinY;
+                    const rz = p.bx * sinY + p.bz * cosY;
+                    const ry = p.by + Math.sin(time * 1.6 + p.driftPhase) * 0.25;
+
+                    const zScale = perspective / (perspective + rz * 6);
+                    const px = heartCenterX + rx * heartScale * pulse * zScale;
+                    const py = heartCenterY + ry * heartScale * pulse * zScale;
+
+                    const twinkle = 0.7 + Math.sin(time * p.twinkleSpeed + p.twinklePhase) * 0.3;
+                    const depthFade = Math.max(0.28, Math.min(1, 0.72 - rz / 18));
+                    const alpha = p.alphaBase * twinkle * depthFade;
+
+                    const c = currentPalette[p.colorIdx];
+                    const radius = Math.max(0.6, p.size * zScale);
+
+                    ctx.fillStyle = `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 4. Burst & Fireworks particles
+                for (let i = burstParticles.length - 1; i >= 0; i--) {
+                    const b = burstParticles[i];
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    b.vy += b.gravity;
+                    b.vx *= 0.985;
+                    b.alpha -= b.decay;
+
+                    if (b.alpha <= 0) {
+                        burstParticles.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.fillStyle = `rgba(${b.r}, ${b.g}, ${b.b}, ${b.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 5. Finale Raining Hearts
+                if (mode === "finale") {
+                    if (Math.random() < 0.22 && rainingHearts.length < 48) {
+                        spawnRainingHeart();
+                    }
+                    for (let i = rainingHearts.length - 1; i >= 0; i--) {
+                        const h = rainingHearts[i];
+                        h.x += h.vx + Math.sin(time * 2 + i) * 0.3;
+                        h.y += h.vy;
+                        if (h.y > height + 30) {
+                            rainingHearts.splice(i, 1);
+                            continue;
+                        }
+                        drawMiniHeart(h.x, h.y, h.size, `rgba(${h.r}, ${h.g}, ${h.b}, ${h.alpha})`);
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            // Story playback logic
+            function updateProgressBar() {
+                if (mode !== "story") return;
+                const elapsed = Date.now() - storyStartTime;
+                const pct = Math.min(100, (elapsed / TOTAL_STORY_DURATION) * 100);
+                progressFill.style.width = pct + "%";
+                if (elapsed < TOTAL_STORY_DURATION) {
+                    progressRafId = requestAnimationFrame(updateProgressBar);
+                }
+            }
+
+            function playStoryStage(index) {
+                if (index >= STORY_STAGES.length) {
+                    // Transition to Final Proposal
+                    mode = "proposal";
+                    progressTrack.classList.remove("active");
+                    setStagePalette(
+                        "proposal",
+                        "radial-gradient(circle, rgba(244, 114, 182, 0.2) 0%, rgba(96, 165, 250, 0.1) 42%, rgba(2, 4, 10, 0) 74%)"
+                    );
+                    spawnBurst(heartCenterX, heartCenterY, 90, 1.05);
+                    setActiveCard(proposalCard);
+                    return;
+                }
+
+                const stage = STORY_STAGES[index];
+                setStagePalette(stage.palette, stage.glow);
+
+                storyCard.classList.remove("active-state");
+                storyCard.classList.add("hidden-state");
+
+                setTimeout(() => {
+                    storyBn.textContent = stage.bn;
+                    storyEn.textContent = stage.en;
+                    setActiveCard(storyCard);
+                }, index === 0 ? 120 : 420);
+
+                storyTimerId = setTimeout(() => {
+                    playStoryStage(index + 1);
+                }, stage.duration);
+            }
+
+            // Open Surprise button click
+            openBtn.addEventListener("click", function () {
+                if (mode !== "intro") return;
+                mode = "story";
+                spawnBurst(heartCenterX, heartCenterY, 130, 1.25);
+
+                progressTrack.classList.add("active");
+                progressFill.style.width = "0%";
+                storyStartTime = Date.now();
+                updateProgressBar();
+
+                playStoryStage(0);
+            });
+
+            // Visibly gliding NO button logic
+            function glideNoButton() {
+                const rect = noBtn.getBoundingClientRect();
+                const btnW = rect.width || 110;
+                const btnH = rect.height || 48;
+
+                // Ensure it is fixed so left/top CSS transitions smoothly glide it across the screen
+                if (!noBtn.classList.contains("floating")) {
+                    noBtn.style.left = rect.left + "px";
+                    noBtn.style.top = rect.top + "px";
+                    noBtn.classList.add("floating");
+                    // Force reflow before moving so the first glide animates smoothly
+                    void noBtn.offsetWidth;
+                }
+
+                const pad = 20;
+                const topSafe = 86; // keep clear of toast area
+                const maxX = Math.max(pad, width - btnW - pad);
+                const maxY = Math.max(topSafe, height - btnH - pad);
+
+                let newX, newY;
+                let attempts = 0;
+                const currentX = parseFloat(noBtn.style.left) || rect.left;
+                const currentY = parseFloat(noBtn.style.top) || rect.top;
+
+                do {
+                    newX = pad + Math.random() * (maxX - pad);
+                    newY = topSafe + Math.random() * (maxY - topSafe);
+                    attempts++;
+                } while (Math.hypot(newX - currentX, newY - currentY) < 95 && attempts < 12);
+
+                noBtn.style.left = Math.round(newX) + "px";
+                noBtn.style.top = Math.round(newY) + "px";
+            }
+
+            noBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const msg = FUNNY_TOASTS[noTapCount % FUNNY_TOASTS.length];
+                showToast(msg);
+                noTapCount++;
+
+                // Gently scale up & brighten the YES button
+                yesScale = Math.min(1.45, yesScale + 0.09);
+                yesBtn.style.transform = `scale(${yesScale})`;
+                yesBtn.style.boxShadow = `0 0 ${24 + noTapCount * 6}px rgba(236, 72, 153, 0.78), 0 6px 20px rgba(0, 0, 0, 0.45)`;
+
+                glideNoButton();
+            });
+
+            // YES button click -> Grand Celebration Finale
+            yesBtn.addEventListener("click", function () {
+                mode = "finale";
+                clearTimeout(storyTimerId);
+                cancelAnimationFrame(progressRafId);
+
+                // Reset NO button visibility
+                noBtn.style.display = "none";
+
+                setStagePalette(
+                    "finale",
+                    "radial-gradient(circle, rgba(244, 114, 182, 0.24) 0%, rgba(34, 211, 238, 0.14) 44%, rgba(2, 4, 10, 0) 76%)"
+                );
+
+                setActiveCard(finaleCard);
+
+                // Initial grand fireworks burst
+                spawnBurst(heartCenterX, heartCenterY, 150, 1.45, PALETTES.finale);
+                setTimeout(() => spawnBurst(width * 0.28, height * 0.34, 90, 1.2, PALETTES.finale), 260);
+                setTimeout(() => spawnBurst(width * 0.72, height * 0.34, 90, 1.2, PALETTES.finale), 520);
+
+                clearInterval(fireworkIntervalId);
+                fireworkIntervalId = setInterval(() => {
+                    if (mode !== "finale") {
+                        clearInterval(fireworkIntervalId);
+                        return;
+                    }
+                    const fx = width * (0.15 + Math.random() * 0.7);
+                    const fy = height * (0.18 + Math.random() * 0.45);
+                    spawnBurst(fx, fy, 75, 1.15, PALETTES.finale);
+                }, 1350);
+            });
+
+            // Replay button
+            replayBtn.addEventListener("click", function () {
+                clearTimeout(storyTimerId);
+                cancelAnimationFrame(progressRafId);
+                clearInterval(fireworkIntervalId);
+
+                mode = "intro";
+                noTapCount = 0;
+                yesScale = 1;
+                yesBtn.style.transform = "scale(1)";
+                yesBtn.style.boxShadow = "";
+                noBtn.style.display = "";
+                noBtn.classList.remove("floating");
+                noBtn.style.left = "";
+                noBtn.style.top = "";
+                rainingHearts.length = 0;
+
+                progressTrack.classList.remove("active");
+                progressFill.style.width = "0%";
+                setStagePalette(
+                    "blue",
+                    "radial-gradient(circle, rgba(34, 211, 238, 0.16) 0%, rgba(59, 130, 246, 0.08) 40%, rgba(2, 4, 10, 0) 72%)"
+                );
+                setActiveCard(introCard);
+            });
+
+            // Start animation loop on window load
+            window.addEventListener("load", function () {
+                animate();
+            });
+        })();
+    </script>
+</body>
+</html>
